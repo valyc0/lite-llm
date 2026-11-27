@@ -1,0 +1,50 @@
+model_list:
+  # --- TokenHarbor: 2 connessioni, priorita' 1 (usate per prime, bilanciate tra loro) ---
+  - model_name: deepseek-v4.1-flash:free
+    litellm_params:
+      model: openai/deepseek-v4.1-flash:free
+      api_base: https://tokenharbor.ai/v1
+      api_key: os.environ/TOKENHARBOR_API_KEY_1
+      order: 1
+    model_info:
+      id: tokenharbor-1
+
+  - model_name: deepseek-v4.1-flash:free
+    litellm_params:
+      model: openai/deepseek-v4.1-flash:free
+      api_base: https://tokenharbor.ai/v1
+      api_key: os.environ/TOKENHARBOR_API_KEY_2
+      order: 1
+    model_info:
+      id: tokenharbor-2
+
+  # --- Coarena: 1 connessione, priorita' 2 (usata solo se TokenHarbor fallisce / 429) ---
+  - model_name: deepseek-v4.1-flash:free
+    litellm_params:
+      model: openai/deepseek-v4-1-flash-1017
+      api_base: https://coarena.ai/api/v1
+      api_key: os.environ/COARENA_API_KEY
+      order: 2
+    model_info:
+      id: coarena-1
+
+general_settings:
+  # litellm sceglie lui il modello: il client non deve mandarlo.
+  # Questo nome deve combaciare con i model_name sopra.
+  completion_model: deepseek-v4.1-flash:free
+
+litellm_settings:
+  drop_params: true
+
+router_settings:
+  # Bilanciamento tra le 2 connessioni TokenHarbor (stesso order).
+  routing_strategy: simple-shuffle
+  # Al 429 (o timeout/5xx) riprova: prima l'altra TokenHarbor, poi Coarena (order 2).
+  num_retries: 2
+  # Metti subito in cooldown una connessione che riceve 429, cosi' non viene ripescata.
+  allowed_fails: 0
+  cooldown_time: 60
+  retry_policy:
+    RateLimitErrorRetries: 2
+    TimeoutErrorRetries: 2
+    InternalServerErrorRetries: 2

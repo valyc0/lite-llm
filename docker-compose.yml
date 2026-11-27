@@ -1,0 +1,15 @@
+services:
+  litellm:
+    image: ghcr.io/berriai/litellm:main-latest
+    ports:
+      - "4000:4000"
+    env_file:
+      - .env
+    environment:
+      - TOKENHARBOR_API_KEY_1=${TOKENHARBOR_API_KEY_1}
+      - TOKENHARBOR_API_KEY_2=${TOKENHARBOR_API_KEY_2}
+      - COARENA_API_KEY=${COARENA_API_KEY}
+      - LITELLM_MASTER_KEY=${LITELLM_MASTER_KEY:-sk-litellm-local}
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+    command: ["--config", "/app/config.yaml", "--port", "4000"]
